@@ -2,12 +2,9 @@
 
 Runs a rolling upgrade inside an Antithesis test, from a container. The container
 mounts the guest's podman socket and upgrades its sibling containers one by one
-from version A to version B. It works with the stock `basic_test`.
+from version A to version B. 
 
-Status: ran in Antithesis on compose 5.4.0. The kill-and-recreate loop, the
-override-file interface and `--set` ran from a Nix-built container (2026-12-02 and
-2026-12-04). The image built from `Dockerfile` ran with an override file on
-2026-12-07 (`etcd_example/`). Not yet run with a fault that pauses containers.
+If your system requires different semantics for upgrading, edit `upgrade.py`. 
 
 ## Describing version B
 
@@ -52,8 +49,7 @@ services:
 docker build -t upgrader:latest .
 ```
 
-Push it along with your images. The version B images must be pushed too:
-the guest cannot pull them during the run.
+Push it along with your images.
 
 ## Assertions
 
@@ -78,14 +74,9 @@ All optional, passed as the upgrader's `command`.
 
 - Give `upgrader` a `depends_on` on every other service so it starts last.
   `depends_on` only orders startup, it does not wait for readiness; use `--delay`
-  for that.
+  if you do not have healthchecks to block on.
 - Do not change the `upgrader` service itself in version B.
 - The compose files must be in the config image, at `/opt/config`.
 - If the fault injector kills the upgrader, it restarts from step 0 and kills the
   already upgraded containers again. That is a harmless restart on version B, but
   exclude the upgrader from faults if it matters.
-
-## TODO
-
-- Upgrade-then-downgrade variant.
-- Retry a failed upgrade instead of skipping to the next service.
