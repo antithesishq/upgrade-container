@@ -1,0 +1,109 @@
+# Version A: the etcd cluster from the Docker Compose tutorial
+# (https://antithesis.com/docs/getting_started/tutorials/docker_compose/), on etcd 3.5.
+# Two additions for upgrade testing: a data volume per node, and the upgrader.
+services:
+  etcd0:
+    image: 'docker.io/bitnamilegacy/etcd:3.5'
+    container_name: etcd0
+    hostname: etcd0
+    environment:
+      ETCD_NAME: "etcd0"
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: "http://etcd0:2380"
+      ETCD_LISTEN_PEER_URLS: "http://0.0.0.0:2380"
+      ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
+      ETCD_ADVERTISE_CLIENT_URLS: "http://etcd0.etcd:2379"
+      ETCD_INITIAL_CLUSTER_TOKEN: "etcd-cluster-1"
+      ETCD_INITIAL_CLUSTER: "etcd0=http://etcd0:2380,etcd1=http://etcd1:2380,etcd2=http://etcd2:2380"
+      ETCD_INITIAL_CLUSTER_STATE: "new"
+      ALLOW_NONE_AUTHENTICATION: "yes"
+    # An upgrade replaces the container. Without a volume the node would come
+    # back on version B with an empty data dir, which is data loss, not an upgrade.
+    volumes:
+      - etcd0-data:/bitnami/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  etcd1:
+    image: 'docker.io/bitnamilegacy/etcd:3.5'
+    container_name: etcd1
+    hostname: etcd1
+    environment:
+      ETCD_NAME: "etcd1"
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: "http://etcd1:2380"
+      ETCD_LISTEN_PEER_URLS: "http://0.0.0.0:2380"
+      ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
+      ETCD_ADVERTISE_CLIENT_URLS: "http://etcd1.etcd:2379"
+      ETCD_INITIAL_CLUSTER_TOKEN: "etcd-cluster-1"
+      ETCD_INITIAL_CLUSTER: "etcd0=http://etcd0:2380,etcd1=http://etcd1:2380,etcd2=http://etcd2:2380"
+      ETCD_INITIAL_CLUSTER_STATE: "new"
+      ALLOW_NONE_AUTHENTICATION: "yes"
+    volumes:
+      - etcd1-data:/bitnami/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  etcd2:
+    image: 'docker.io/bitnamilegacy/etcd:3.5'
+    container_name: etcd2
+    hostname: etcd2
+    environment:
+      ETCD_NAME: "etcd2"
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: "http://etcd2:2380"
+      ETCD_LISTEN_PEER_URLS: "http://0.0.0.0:2380"
+      ETCD_LISTEN_CLIENT_URLS: "http://0.0.0.0:2379"
+      ETCD_ADVERTISE_CLIENT_URLS: "http://etcd2.etcd:2379"
+      ETCD_INITIAL_CLUSTER_TOKEN: "etcd-cluster-1"
+      ETCD_INITIAL_CLUSTER: "etcd0=http://etcd0:2380,etcd1=http://etcd1:2380,etcd2=http://etcd2:2380"
+      ETCD_INITIAL_CLUSTER_STATE: "new"
+      ALLOW_NONE_AUTHENTICATION: "yes"
+    volumes:
+      - etcd2-data:/bitnami/etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+
+  health-checker:
+    image: 'etcd-health-checker:v1'
+    container_name: health-checker
+    depends_on:
+      etcd0:
+        condition: service_healthy
+      etcd1:
+        condition: service_healthy
+      etcd2:
+        condition: service_healthy
+    entrypoint: ['/entrypoint.py']
+
+  client1:
+    image: 'etcd-client:v1'
+    container_name: client1
+    entrypoint: "sleep infinity"
+
+  client2:
+    image: 'etcd-client:v1'
+    container_name: client2
+    entrypoint: "sleep infinity"
+
+  upgrader:
+    image: 'upgrader:latest'
+    container_name: upgrader
+    # Start last. This only orders startup: --delay is what lets the cluster
+    # form and take traffic on 3.5 before the first node is upgraded.
+    depends_on: [etcd0, etcd1, etcd2]
+    command: ["--delay", "60"]
+    volumes:
+      - /run/podman/podman.sock:/run/podman/podman.sock
+      - /opt/config:/opt/config:ro
+
+volumes:
+  etcd0-data:
+  etcd1-data:
+  etcd2-data:

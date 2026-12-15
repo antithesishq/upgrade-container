@@ -1,0 +1,20 @@
+# The system on version A, plus the upgrader.
+services:
+  node-1:
+    image: <your-image>:<version-a>
+
+  node-2:
+    image: <your-image>:<version-a>
+
+  upgrader:
+    image: upgrader:latest
+    # Start last. This only orders startup: --delay is what gives the system
+    # time to come up and run on version A before the first upgrade.
+    depends_on: [node-1, node-2]
+    command: ["--delay", "60"]
+    volumes:
+      # The guest's podman, so the upgrader can kill and recreate its siblings.
+      - /run/podman/podman.sock:/run/podman/podman.sock
+      # The config image, at the same path as on the guest so that the compose
+      # files and their relative paths resolve the same way.
+      - /opt/config:/opt/config:ro

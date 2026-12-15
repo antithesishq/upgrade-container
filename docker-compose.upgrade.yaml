@@ -1,0 +1,8 @@
+# What changes in version B. Merged over docker-compose.yaml, so list only the
+# services that change and only the keys that differ.
+services:
+  node-1:
+    image: <your-image>:<version-b>
+
+  node-2:
+    image: <your-image>:<version-b>

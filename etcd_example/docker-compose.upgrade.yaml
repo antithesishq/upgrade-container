@@ -1,0 +1,10 @@
+# Version B: every etcd node on 3.6. Merged over docker-compose.yaml.
+services:
+  etcd0:
+    image: 'docker.io/bitnamilegacy/etcd:3.6'
+
+  etcd1:
+    image: 'docker.io/bitnamilegacy/etcd:3.6'
+
+  etcd2:
+    image: 'docker.io/bitnamilegacy/etcd:3.6'
